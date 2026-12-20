@@ -1,57 +1,6 @@
 # 8-Bit SAP-1 CPU in Verilog
 
-A modular 8-bit **SAP-1 (Simple-As-Possible)** processor implemented from scratch in Verilog HDL, verified end-to-end with **Icarus Verilog** and **GTKWave**, and prepared for open-source RTL-to-GDSII synthesis with **Yosys** and **OpenLane 2 (Sky130)**.
-
-## Architecture Overview
-
-The CPU consists of **9 submodules** wired together inside `main.v` over a shared **8-bit tri-state bus (`bus[7:0]`)** and coordinated by a 6-state one-hot ring-counter FSM (`T1`–`T6`).
-
-### Top-Level Ports (`main.v`)
-
-| Port | Direction | Width | Description |
-| :--- | :--- | :--- | :--- |
-| `clk` | Input | 1 | System clock |
-| `rst` | Input | 1 | Synchronous active-high reset |
-| `prog` | Input | 1 | Mode select (`1` = PROGRAM mode, `0` = RUN mode) |
-| `wp` | Input | 1 | RAM write enable used while programming |
-| `progadd` | Input | 4 | Manual RAM address in PROGRAM mode |
-| `progdata` | Input | 8 | Manual instruction/data byte written to RAM |
-| `disp` | Output | 8 | Output register display value |
-
-### Modules
-
-| File | Module | Role |
-| :--- | :--- | :--- |
-| `pc.v` | `pc` | 4-bit Program Counter (`0x0`–`0xF`); drives `bus[3:0]` when `pcwr = 1` |
-| `ipmar.v` | `ipmar` | Input & Memory Address Register; muxes runtime `mar[3:0]` and `progadd[3:0]` |
-| `ram.v` | `ram` | 16 × 8-bit RAM; supports synchronous writes and tri-state reads onto `bus[7:0]` |
-| `instreg.v` | `instreg` | Splits fetched byte into `opcode` (`[7:4]`) and tri-stated `oprand` (`[3:0]`) |
-| `accumalator.v` | `accumalator` | 8-bit Accumulator feeding the ALU (`aluin`) and tri-state bus output |
-| `regb.v` | `regb` | 8-bit B Register holding the second ALU operand |
-| `alu.v` | `alu` | Combinational 8-bit adder/subtractor (`op = 0`: ADD, `op = 1`: SUB) with tri-state output |
-| `opreg.v` | `opreg` | 8-bit Output Register driving `disp[7:0]` continuously |
-| `cntrlreg.v` | `cntrlreg` | `T1`–`T6` one-hot ring-counter control unit generating 12 control signals |
-| `main.v` | `main` | Top-level structural integration connecting all 9 blocks |
-| `tb.v` | `tb` | Self-checking testbench exercising PROGRAM and RUN modes |
-
-### Control Signal Polarity
-
-All 12 control signals follow a single convention to prevent bus contention and stale writes (default inactive control word: `12'b001010100011`):
-
-| Group | Signals | Active State | Inactive Default |
-| :--- | :--- | :--- | :--- |
-| **Register Loads** | `marload`, `irload`, `accload`, `bload`, `oload` | `0` (active-low) | `1` |
-| **Bus Enables** | `pcwr`, `ramwr`, `irwr`, `accwr`, `aluwr` | `1` (active-high) | `0` |
-| **PC & ALU Control** | `pcinc`, `op` (`0` = ADD, `1` = SUB) | `1` (active-high) | `0` |
-
-## Instruction Set
-
-Each instruction is 8 bits wide: `{opcode[3:0], addr[3:0]}` using direct 4-bit memory addressing (`0x0`–`0xF`).
-
-| Mnemonic | Opcode | Format | Operation |
-| :--- # 8-Bit SAP-1 CPU in Verilog
-
-A modular 8-bit **SAP-1 (Simple-As-Possible)** processor implemented from scratch in Verilog HDL, verified end-to-end with **Icarus Verilog** and **GTKWave**, and prepared for open-source RTL-to-GDSII synthesis with **Yosys** and **OpenLane 2 (Sky130)**.
+A modular 8-bit **SAP-1 (Simple-As-Possible)** processor implemented from scratch in Verilog HDL, verified end-to-end with **Icarus Verilog** and **GTKWave**.
 
 ## Architecture Overview
 
@@ -144,7 +93,7 @@ Each instruction is 8 bits wide: `{opcode[3:0], addr[3:0]}` using direct 4-bit m
 
 ## How to Run
 
-### 1. Simulate & View Waveforms
+### Simulate & View Waveforms
 
 Because `tb.v` includes `main.v` and `main.v` includes all 9 submodules via `` `include ``, compile **only** `tb.v` (passing `*.v` causes duplicate module errors):
 
@@ -159,15 +108,6 @@ Expected console output:
 ```text
 PASS: disp = 30 (0x1e)
 ```
-
-### 2. Generate the Block Diagram (Yosys)
-
-Export a module-level SVG schematic directly from `main.v`:
-
-```bash
-yosys -p "read_verilog main.v; hierarchy -top main; show -format svg -prefix cpu_blocks main"
-```
-
 ## Tools Used
 
 * **HDL:** Verilog
@@ -178,8 +118,4 @@ yosys -p "read_verilog main.v; hierarchy -top main; show -format svg -prefix cpu
 ## Planned Next Steps
 
 * Expand the ISA with `JMP`, `JZ`, `JC`, and `LDI` plus a status flags register
-* Build toward a multi-cycle / pipelined processor architecture| :--- | :--- | :--- |
-| `LDA` | `4'b0000` (`0x0`) | `0x` | `A ← RAM[x]` |
-| `ADD` | `4'b0001` (`0x1`) | `1x` | `B ← RAM[x]`, then `A ← A + B` |
-| `SUB` | `4'b0010` (`0x2`) | `2x` | `B ← RAM[x]`, then `A ← A − B` |
-|
+* Build toward a multi-cycle / pipelined processor architecture
